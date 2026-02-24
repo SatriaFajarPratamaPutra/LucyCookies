@@ -36,7 +36,7 @@ class ProductController extends Controller
     public function index()
     {
         return Inertia::render('Admin/products/Index', [
-            'products' => Product::latest()->get()
+            'products' => Product::orderBy('name', 'asc')->get()
         ]);
     }
 

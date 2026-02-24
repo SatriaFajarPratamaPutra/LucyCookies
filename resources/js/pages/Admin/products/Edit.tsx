@@ -1,7 +1,9 @@
 import { Head, useForm, Link } from '@inertiajs/react';
 import AdminLayout from '@/layouts/admin-layout';
 import { useState, useEffect } from 'react';
-import { ImageIcon, ArrowLeft, Save, Package } from 'lucide-react'; // Tambah icon Package
+import { ImageIcon, ArrowLeft, Save, Package } from 'lucide-react'; 
+import { Button } from '@/components/ui/button';
+import { toast } from "sonner"
 
 interface Product {
     id: number;
@@ -49,7 +51,18 @@ export default function Edit({ product }: { product: Product }) {
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        post(route('products.update', product.id));
+        post(route('products.update', product.id), {
+            onSuccess: () => {
+                toast.success("Berhasil",{
+                    description: `Produk ${product.name} telah diperbarui.`
+                });
+            },
+            onError: () => {
+                toast.error("Gagal",{
+                    description: `Terjadi kesalahan saat memperbarui produk.`
+                });
+            }
+        });
     };
 
     return (

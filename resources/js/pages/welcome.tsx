@@ -1,9 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Swal from 'sweetalert2';
-import { ShoppingCart, AlertCircle, ArrowRight } from 'lucide-react';
+import { ShoppingCart, AlertCircle, ArrowRight, Heart, Sparkles, Truck } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 
 interface Product {
     id: number;
@@ -16,13 +16,29 @@ interface Product {
 
 interface WelcomeProps {
     products: Product[];
+    happyCustomers: number;
+    totalProducts: number;
+    formattedProductCount: string;
 }
 
-export default function Welcome({ products }: WelcomeProps) {
+export default function Welcome({ products: initialProducts, happyCustomers, totalProducts, formattedProductCount }: WelcomeProps) {
     const [isLoaded, setIsLoaded] = useState(false);
+    const [products, setProducts] = useState<Product[]>(initialProducts);
 
     useEffect(() => {
         setIsLoaded(true);
+    }, []);
+
+    // Real-time polling untuk best sellers (update setiap 30 detik)
+    useEffect(() => {
+        const interval = setInterval(() => {
+            fetch(route('api.best-sellers'))
+                .then(res => res.json())
+                .then(data => setProducts(data))
+                .catch(err => console.error('Error fetching best sellers:', err));
+        }, 30000); // 30 detik
+
+        return () => clearInterval(interval);
     }, []);
 
     // Fungsi format Rupiah
@@ -39,42 +55,24 @@ export default function Welcome({ products }: WelcomeProps) {
         e.preventDefault();
         
         if (product.stock <= 0) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Stok Habis',
-                text: `Maaf, ${product.name} sedang tidak tersedia.`,
-                confirmButtonColor: '#DE3163',
-            });
+            toast.error(`Maaf, ${product.name} sedang tidak tersedia.`);
             return;
         }
 
         router.post(route('cart.add', product.id), {}, {
             preserveScroll: true,
             onSuccess: () => {
-                Swal.fire({
-                    toast: true,
-                    position: 'top-end',
-                    icon: 'success',
-                    title: 'Berhasil ditambah ke keranjang!',
-                    showConfirmButton: false,
-                    timer: 1500,
-                    timerProgressBar: true,
-                });
+                toast.success('Berhasil ditambah ke keranjang!');
             },
             onError: () => {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Ops!',
-                    text: 'Silahkan login terlebih dahulu untuk belanja.',
-                    confirmButtonColor: '#DE3163',
-                });
+                toast.error('Silahkan login terlebih dahulu untuk belanja.');
             }
         });
     };
 
     return (
         <>
-            <Head title="Selamat Datang di LucyCookies" />
+            <Head title="Beranda" />
             <div className="min-h-screen bg-[#FDF7F7]/30 text-gray-900 font-sans">
                 <style>{`
                     @keyframes fadeInDown {
@@ -154,43 +152,80 @@ export default function Welcome({ products }: WelcomeProps) {
                 <Navbar />
 
                 {/* --- HERO SECTION --- */}
-                <header className="relative h-[650px] flex items-center justify-center text-center px-4 overflow-hidden">
-                    <div className="absolute inset-0 bg-gray-900">
+                <header className="relative min-h-screen flex items-center justify-center text-center px-4 overflow-hidden py-20">
+                    <div className="absolute inset-0 bg-gradient-to-br from-gray-900 to-gray-800">
                         <img 
                             src="https://plus.unsplash.com/premium_photo-1733317219908-fb18297bdc4d?q=80&w=1170&auto=format&fit=crop" 
                             alt="Hero Background" 
-                            className="w-full h-full object-cover opacity-60"
+                            className="w-full h-full object-cover opacity-50"
                         />
+                        <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/70 to-transparent"></div>
                     </div>
-                    <div className={`relative z-10 max-w-3xl bg-white/10 backdrop-blur-lg p-12 rounded-[4rem] border border-white/20 shadow-2xl mx-4 ${isLoaded ? 'animate-fade-in-up' : 'opacity-0'}`}>
-                        <h2 className="text-6xl md:text-7xl font-black mb-6 text-white drop-shadow-2xl tracking-tight leading-tight">
-                            Kue Lucu & <span className="text-[#DE3163] inline-block">Lezat</span>
-                        </h2>
-                        <p className="text-xl md:text-2xl mb-10 text-white/90 font-medium leading-relaxed">
-                            Dibuat dengan cinta menggunakan bahan premium untuk setiap momen spesial Anda.
+                    <div className={`relative z-10 max-w-4xl mx-auto ${isLoaded ? 'animate-fade-in-down' : 'opacity-0'}`}>
+                        <div className="mb-6 inline-block bg-[#DE3163]/10 backdrop-blur-md px-6 py-2 rounded-full border border-[#DE3163]/30">
+                            <span className="text-[#DE3163] font-black text-sm tracking-widest uppercase flex items-center gap-2">
+                                <Sparkles size={16} /> Kue Artisan Premium
+                            </span>
+                        </div>
+                        
+                        <h1 className="text-6xl sm:text-7xl md:text-8xl font-black mb-6 text-white drop-shadow-lg tracking-tighter leading-tight">
+                            Setiap Gigitan,<br />
+                            <span className="bg-gradient-to-r from-[#DE3163] to-pink-500 bg-clip-text text-transparent">Cinta Terpancar</span>
+                        </h1>
+                        
+                        <p className="text-lg md:text-2xl mb-12 text-white/90 font-medium leading-relaxed max-w-2xl mx-auto">
+                            Kue lucu dan lezat yang dibuat dengan cinta menggunakan bahan premium terbaik untuk setiap momen spesial Anda.
                         </p>
-                        <Link 
-                            href={route('menu.index')}
-                            className="bg-[#DE3163] text-white px-12 py-5 rounded-full font-black text-xl hover:bg-[#c22b56] hover:scale-105 transition-all shadow-2xl inline-block hover:shadow-[0_20px_40px_rgba(222,49,99,0.4)]"
-                        >
-                            JELAJAHI MENU
-                        </Link>
+                        
+                        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                            <Link 
+                                href={route('menu.index')}
+                                className="bg-[#DE3163] text-white px-10 sm:px-12 py-4 sm:py-5 rounded-full font-black text-lg sm:text-xl hover:bg-[#c22b56] hover:scale-105 transition-all shadow-2xl inline-flex items-center gap-2 hover:shadow-[0_20px_40px_rgba(222,49,99,0.5)] active:scale-95"
+                            >
+                                <ShoppingCart size={24} />
+                                BELANJA SEKARANG
+                            </Link>
+                            
+                            <a 
+                                href="#products"
+                                className="border-2 border-white/30 text-white px-10 sm:px-12 py-4 sm:py-5 rounded-full font-black text-lg sm:text-xl hover:bg-white/10 hover:border-white/60 transition-all backdrop-blur-md inline-flex items-center gap-2 active:scale-95"
+                            >
+                                <ArrowRight size={24} />
+                                <span className="hidden sm:inline">LIHAT PRODUK UNGGULAN</span>
+                                <span className="sm:hidden">LIHAT PRODUK</span>
+                            </a>
+                        </div>
+
+                        {/* Stats */}
+                        <div className="mt-16 pt-12 border-t border-white/20 grid grid-cols-3 gap-4 sm:gap-8">
+                            <div className={`${isLoaded ? 'animate-fade-in-up' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.2s' } : {}}>
+                                <p className="text-3xl sm:text-4xl font-black text-[#DE3163]">{happyCustomers}</p>
+                                <p className="text-white/70 font-bold text-sm mt-1">Pelanggan Puas</p>
+                            </div>
+                            <div className={`${isLoaded ? 'animate-fade-in-up' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.3s' } : {}}>
+                                <p className="text-3xl sm:text-4xl font-black text-[#DE3163]">{formattedProductCount}</p>
+                                <p className="text-white/70 font-bold text-sm mt-1">Varian Kue</p>
+                            </div>
+                            <div className={`${isLoaded ? 'animate-fade-in-up' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.4s' } : {}}>
+                                <p className="text-3xl sm:text-4xl font-black text-[#DE3163]">100%</p>
+                                <p className="text-white/70 font-bold text-sm mt-1">Fresh Setiap Hari</p>
+                            </div>
+                        </div>
                     </div>
                 </header>
 
-                {/* --- PRODUCT GRID --- */}
-                <main className="max-w-7xl mx-auto px-6 md:px-8 py-24">
-                    <div className={`flex flex-col md:flex-row justify-between items-end mb-16 gap-6 ${isLoaded ? 'animate-slide-in-left' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.2s' } : {}}>
-                        <div>
-                            <span className="text-[#DE3163] font-black tracking-widest uppercase text-sm block mb-2">Best Seller</span>
-                            <h3 className="text-5xl font-black text-gray-900 tracking-tight">Produk Terpopuler</h3>
-                            <p className="text-gray-500 mt-4 text-xl">Pilihan terbaik dari dapur kami hari ini.</p>
+                {/* --- FEATURED PRODUCTS SECTION --- */}
+                <section id="products" className="bg-gradient-to-r from-[#EE6983] to-[#FCF5EE] py-24 md:py-32">
+                    <div className="max-w-7xl mx-auto px-6 md:px-8">
+                        <div className={`flex flex-col md:flex-row justify-between items-start md:items-center mb-16 gap-6 ${isLoaded ? 'animate-slide-in-left' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.2s' } : {}}>
+                            <div>
+                                <span className="text-[#FF0066] font-black tracking-widest uppercase text-sm block mb-3 flex items-center gap-2">
+                                    <Heart size={16} fill="#FF0066" /> Best Seller
+                                </span>
+                                <h2 className="text-5xl md:text-6xl font-black text-[#f8fafc] tracking-tight">Produk Unggulan</h2>
+                                <p className="text-[#f8fafc] mt-4 text-lg md:text-xl">Pilihan terbaik dari dapur kami hari ini.</p>
+                            </div>
                         </div>
-                        <Link href={route('menu.index')} className="group flex items-center gap-3 bg-white px-8 py-4 rounded-2xl shadow-sm border border-gray-100 hover:shadow-lg hover:border-[#DE3163]/20 transition-all duration-300">
-                            <span className="font-bold text-gray-900">Lihat Semua Menu</span>
-                            <ArrowRight size={20} className="text-[#DE3163] group-hover:translate-x-2 transition-transform duration-300" />
-                        </Link>
-                    </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12">
                         {products.length > 0 ? (
@@ -199,7 +234,7 @@ export default function Welcome({ products }: WelcomeProps) {
                                 return (
                                     <div 
                                         key={product.id} 
-                                        className={`group flex flex-col bg-white rounded-[3rem] p-4 shadow-sm hover:shadow-2xl transition-all duration-500 border border-transparent hover:border-pink-100 ${isLoaded ? 'animate-scale-in' : 'opacity-0'}`}
+                                        className={`group flex flex-col bg-[#FCF5EE] rounded-[3rem] p-4 shadow-sm hover:shadow-2xl transition-all duration-500 border border-transparent hover:border-pink-100 ${isLoaded ? 'animate-scale-in' : 'opacity-0'}`}
                                         style={isLoaded ? { animationDelay: `${0.3 + index * 0.1}s` } : {}}
                                     >
                                         
@@ -228,7 +263,7 @@ export default function Welcome({ products }: WelcomeProps) {
                                         {/* Content Area */}
                                         <div className="mt-6 px-4 pb-4 flex flex-col flex-grow">
                                             <Link href={route('products.show', product.id)}>
-                                                <h4 className="font-black text-2xl text-gray-900 line-clamp-1 group-hover:text-[#DE3163] transition-colors duration-300 mb-2">
+                                                <h4 className="font-black text-2xl text-gray-900 line-clamp-1 group-hover:text-[#EE6983] transition-colors duration-300 mb-2">
                                                     {product.name}
                                                 </h4>
                                             </Link>
@@ -268,7 +303,75 @@ export default function Welcome({ products }: WelcomeProps) {
                             </div>
                         )}
                     </div>
-                </main>
+                    </div>
+                </section>
+
+                {/* --- WHY CHOOSE US SECTION --- */}
+                <section className="py-24 md:py-32 bg-gradient-to-br from-[#FCF5EE] to-[#EE6983]">
+                    <div className="max-w-7xl mx-auto px-6 md:px-8">
+                        <div className={`text-center mb-16 ${isLoaded ? 'animate-fade-in-down' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.3s' } : {}}>
+                            <span className="text-[#DE3163] font-black tracking-widest uppercase text-sm block mb-3">Mengapa Pilih Kami</span>
+                            <h2 className="text-5xl md:text-6xl font-black text-[#DE3163] tracking-tight">Kualitas yang Terjamin</h2>
+                            <p className="text-black mt-4 text-lg max-w-2xl mx-auto">Kami berkomitmen memberikan yang terbaik untuk setiap pelanggan setia kami.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                            {[
+                                {
+                                    icon: <Heart size={40} className="text-[#DE3163]" />,
+                                    title: "Bahan Premium",
+                                    description: "Menggunakan bahan pilihan berkualitas tinggi tanpa pengawet berbahaya"
+                                },
+                                {
+                                    icon: <Sparkles size={40} className="text-[#DE3163]" />,
+                                    title: "Dibuat Segar Hari Ini",
+                                    description: "Setiap kue diproduksi segar setiap hari untuk menjamin kelezatan maksimal"
+                                },
+                                {
+                                    icon: <Truck size={40} className="text-[#DE3163]" />,
+                                    title: "Pengiriman Cepat",
+                                    description: "Kami siap mengirimkan pesanan Anda dengan cepat dan aman ke tangan Anda"
+                                }
+                            ].map((item, index) => (
+                                <div 
+                                    key={index}
+                                    className={`bg-[#FCF5EE] p-8 rounded-[2rem] shadow-sm border border-white/80 hover:shadow-xl hover:border-[#DE3163]/20 transition-all duration-300 ${isLoaded ? 'animate-scale-in' : 'opacity-0'}`}
+                                    style={isLoaded ? { animationDelay: `${0.4 + index * 0.1}s` } : {}}
+                                >
+                                    <div className="mb-6 p-4 bg-[#FDF7F7] rounded-2xl w-fit">
+                                        {item.icon}
+                                    </div>
+                                    <h3 className="text-2xl font-black text-gray-900 mb-3">{item.title}</h3>
+                                    <p className="text-gray-600 text-lg">{item.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- CTA SECTION --- */}
+                <section className="py-24 md:py-32 bg-gradient-to-br from-[#EE6983] to-[#FCF5EE] relative overflow-hidden">
+                    <div className="absolute inset-0 opacity-10">
+                        <div className="absolute top-0 -left-4 w-72 h-72 bg-white rounded-full blur-3xl"></div>
+                        <div className="absolute bottom-0 -right-4 w-72 h-72 bg-white rounded-full blur-3xl"></div>
+                    </div>
+                    
+                    <div className={`relative z-10 max-w-4xl mx-auto px-6 md:px-8 text-center ${isLoaded ? 'animate-fade-in-up' : 'opacity-0'}`} style={isLoaded ? { animationDelay: '0.5s' } : {}}>
+                        <h2 className="text-5xl md:text-6xl font-black text-white mb-6 tracking-tight">
+                            Siap Memanjakan Lidah Anda?
+                        </h2>
+                        <p className="text-xl text-white/90 mb-10 max-w-2xl mx-auto font-medium">
+                            Jangan lewatkan kesempatan untuk mencoba kelezatan kue artisan kami yang dibuat dengan penuh cinta.
+                        </p>
+                        <Link 
+                            href={route('menu.index')}
+                            className="bg-white text-[#DE3163] px-12 py-5 rounded-full font-black text-xl hover:bg-[#FDF7F7] hover:shadow-2xl transition-all inline-flex items-center gap-3 active:scale-95"
+                        >
+                            <ShoppingCart size={24} />
+                            JELAJAHI MENU LENGKAP
+                        </Link>
+                    </div>
+                </section>
 
                 <Footer />
             </div>

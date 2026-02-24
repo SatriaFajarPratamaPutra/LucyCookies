@@ -1,8 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { CreditCard, ShieldCheck, ShoppingBag, ArrowLeft } from 'lucide-react';
+import { CreditCard, ShieldCheck, ShoppingBag, ArrowLeft, AlertCircle } from 'lucide-react';
 import Swal from 'sweetalert2';
 
 interface OrderItem {
@@ -24,7 +25,7 @@ interface Props {
 }
 
 export default function Checkout({ snapToken, order, cart }: Props) {
-    
+    const [confirmCancel, setConfirmCancel] = useState(false);
     useEffect(() => {
         // 1. Load Script Snap Midtrans secara dinamis
         // Gunakan URL Sandbox untuk testing, ganti ke app.midtrans.com untuk produksi
@@ -78,6 +79,23 @@ export default function Checkout({ snapToken, order, cart }: Props) {
                     icon: 'warning',
                     confirmButtonColor: '#DE3163'
                 });
+            }
+        });
+    };
+
+    const handleCancelOrder = () => {
+        setConfirmCancel(true);
+    };
+
+    const confirmCancelOrder = () => {
+        router.post(route('orders.cancel', order.number), {}, {
+            onSuccess: () => {
+                toast.success('Pesanan berhasil dibatalkan.');
+                setConfirmCancel(false);
+            },
+            onError: () => {
+                toast.error('Gagal membatalkan pesanan.');
+                setConfirmCancel(false);
             }
         });
     };
@@ -162,6 +180,13 @@ export default function Checkout({ snapToken, order, cart }: Props) {
                                 >
                                     <ArrowLeft size={16} /> Kembali ke Keranjang
                                 </button>
+
+                                <button 
+                                    onClick={handleCancelOrder}
+                                    className="w-full py-3 bg-red-50 text-red-600 font-bold rounded-2xl border-2 border-red-200 hover:bg-red-100 hover:border-red-300 transition-all text-sm"
+                                >
+                                    Batalkan Pesanan
+                                </button>
                             </div>
 
                             <div className="pt-8 border-t border-gray-100 w-full">
@@ -173,6 +198,39 @@ export default function Checkout({ snapToken, order, cart }: Props) {
 
                     </div>
                 </main>
+
+                {/* CONFIRMATION MODAL */}
+                {confirmCancel && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                        <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full mx-4 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                    <AlertCircle size={24} className="text-red-600" />
+                                </div>
+                                <h3 className="text-xl font-black text-gray-900">Batalkan Pesanan?</h3>
+                            </div>
+                            
+                            <p className="text-gray-600 text-sm mb-8">
+                                Pesanan akan dibatalkan. Anda bisa melakukan checkout ulang nanti.
+                            </p>
+
+                            <div className="flex gap-3">
+                                <button
+                                    onClick={() => setConfirmCancel(false)}
+                                    className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all"
+                                >
+                                    Tidak, Lanjutkan
+                                </button>
+                                <button
+                                    onClick={confirmCancelOrder}
+                                    className="flex-1 px-4 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-200"
+                                >
+                                    Ya, Batalkan
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
                 <Footer />
             </div>

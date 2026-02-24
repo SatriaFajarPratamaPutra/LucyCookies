@@ -1,16 +1,14 @@
 import { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
+import { toast } from 'sonner';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import Swal from 'sweetalert2';
 import { 
     ShoppingCart, 
     ChevronLeft, 
     ShieldCheck, 
     Truck, 
     Clock, 
-    Minus, 
-    Plus,
     Cookie
 } from 'lucide-react';
 
@@ -30,7 +28,7 @@ interface ShowProps {
 }
 
 export default function Show({ product }: ShowProps) {
-    const [quantity, setQuantity] = useState(1);
+    const [quantity, setQuantity] = useState<string>('1');
     const isOutOfStock = product.stock <= 0;
 
     const formatRupiah = (val: number) => {
@@ -41,33 +39,21 @@ export default function Show({ product }: ShowProps) {
         }).format(val);
     };
 
-    const handleIncrement = () => {
-        if (quantity < product.stock) setQuantity(quantity + 1);
-    };
-
-    const handleDecrement = () => {
-        if (quantity > 1) setQuantity(quantity - 1);
-    };
-
     const addToCart = () => {
         if (isOutOfStock) return;
+        
+        const qty = parseInt(quantity);
+        if (isNaN(qty) || qty < 1) {
+            toast.error('Jumlah harus minimal 1');
+            return;
+        }
 
-        router.post(route('cart.add', product.id), { quantity }, {
+        router.post(route('cart.add', product.id), { quantity: qty }, {
             onSuccess: () => {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Berhasil!',
-                    text: `${quantity} ${product.name} telah masuk ke keranjang.`,
-                    confirmButtonColor: '#DE3163',
-                });
+                toast.success(`${qty} ${product.name} telah masuk ke keranjang.`);
             },
             onError: () => {
-                Swal.fire({
-                    icon: 'error',
-                    title: 'Gagal',
-                    text: 'Silahkan login terlebih dahulu.',
-                    confirmButtonColor: '#DE3163',
-                });
+                toast.error('Silahkan login terlebih dahulu.');
             }
         });
     };
@@ -134,20 +120,37 @@ export default function Show({ product }: ShowProps) {
                             {/* Quantity & Add to Cart */}
                             {!isOutOfStock ? (
                                 <div className="flex flex-wrap gap-6 items-center mb-10">
-                                    <div className="flex items-center bg-[#FDF7F7] p-2 rounded-2xl border border-gray-100 shadow-inner">
-                                        <button 
-                                            onClick={handleDecrement}
-                                            className="w-12 h-12 flex items-center justify-center rounded-xl bg-white shadow-sm hover:text-[#DE3163] transition-all"
-                                        >
-                                            <Minus size={18} />
-                                        </button>
-                                        <span className="w-16 text-center font-black text-xl">{quantity}</span>
-                                        <button 
-                                            onClick={handleIncrement}
-                                            className="w-12 h-12 flex items-center justify-center rounded-xl bg-white shadow-sm hover:text-[#DE3163] transition-all"
-                                        >
-                                            <Plus size={18} />
-                                        </button>
+                                    <div className="flex items-center gap-3 bg-[#FDF7F7] p-4 rounded-2xl border border-gray-100">
+                                        <label className="text-sm font-bold text-gray-600">Qty:</label>
+                                        <input 
+                                            type="number" 
+                                            min="1"
+                                            max={product.stock}
+                                            value={quantity}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                if (value === '' || parseInt(value) >= 1) {
+                                                    setQuantity(value);
+                                                }
+                                            }}
+                                            onBlur={(e) => {
+                                                const value = parseInt(e.target.value);
+                                                if (isNaN(value) || value < 1) {
+                                                    setQuantity('1');
+                                                } else if (value > product.stock) {
+                                                    setQuantity(product.stock.toString());
+                                                }
+                                            }}
+                                            onKeyPress={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    const value = parseInt(quantity);
+                                                    if (!isNaN(value) && value >= 1 && value <= product.stock) {
+                                                        addToCart();
+                                                    }
+                                                }
+                                            }}
+                                            className="w-16 h-12 font-black text-gray-800 text-center bg-white rounded-xl border-2 border-[#DE3163] focus:outline-none focus:ring-2 focus:ring-[#DE3163]/30 text-lg"
+                                        />
                                     </div>
 
                                     <button 

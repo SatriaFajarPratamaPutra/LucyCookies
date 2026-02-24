@@ -1,8 +1,9 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { toast } from 'sonner';
+import { useState } from 'react';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, CreditCard } from 'lucide-react';
-import Swal from 'sweetalert2';
+import { Trash2, Plus, Minus, ShoppingBag, ArrowLeft, CreditCard, AlertCircle, X } from 'lucide-react';
 
 interface Product {
     id: number;
@@ -25,6 +26,8 @@ interface CartProps {
 }
 
 export default function Cart({ cart }: CartProps) {
+    const [confirmDelete, setConfirmDelete] = useState<{ id: number; name: string } | null>(null);
+    const [editingQty, setEditingQty] = useState<{ [key: number]: string | undefined }>({});
     // Helper Format Rupiah
     const formatRupiah = (val: number) => {
         return new Intl.NumberFormat('id-ID', {
@@ -50,18 +53,21 @@ export default function Cart({ cart }: CartProps) {
 
     // FUNGSI HAPUS ITEM (REVISI)
     const removeItem = (id: number, name: string) => {
-        Swal.fire({
-            title: 'Hapus Item?',
-            text: `Apakah kamu yakin ingin menghapus ${name} dari keranjang?`,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#DE3163',
-            cancelButtonColor: '#6B7280',
-            confirmButtonText: 'Ya, Hapus!',
-            cancelButtonText: 'Batal'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                router.delete(route('cart.remove', id), { preserveScroll: true });
+        setConfirmDelete({ id, name });
+    };
+
+    const confirmRemove = () => {
+        if (!confirmDelete) return;
+        
+        router.delete(route('cart.remove', confirmDelete.id), { 
+            preserveScroll: true,
+            onSuccess: () => {
+                toast.success(`${confirmDelete.name} telah dihapus dari keranjang.`);
+                setConfirmDelete(null);
+            },
+            onError: () => {
+                toast.error('Gagal menghapus item dari keranjang.');
+                setConfirmDelete(null);
             }
         });
     };
@@ -118,7 +124,32 @@ export default function Cart({ cart }: CartProps) {
                                             >
                                                 <Minus size={16} />
                                             </button>
-                                            <span className="font-black text-gray-800 min-w-[20px] text-center">{item.quantity}</span>
+                                            <input 
+                                                type="number" 
+                                                min="1"
+                                                value={editingQty[item.id] !== undefined ? editingQty[item.id] : item.quantity}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setEditingQty(prev => ({ ...prev, [item.id]: value }));
+                                                }}
+                                                onBlur={(e) => {
+                                                    const value = parseInt(e.target.value);
+                                                    if (!isNaN(value) && value >= 1) {
+                                                        updateQuantity(item.id, value);
+                                                    }
+                                                    setEditingQty(prev => ({ ...prev, [item.id]: undefined }));
+                                                }}
+                                                onKeyPress={(e) => {
+                                                    if (e.key === 'Enter') {
+                                                        const value = parseInt((e.target as HTMLInputElement).value);
+                                                        if (!isNaN(value) && value >= 1) {
+                                                            updateQuantity(item.id, value);
+                                                        }
+                                                        setEditingQty(prev => ({ ...prev, [item.id]: undefined }));
+                                                    }
+                                                }}
+                                                className="w-12 h-10 font-black text-gray-800 text-center bg-white rounded-xl border border-gray-200 focus:outline-none focus:border-[#DE3163] focus:ring-2 focus:ring-[#DE3163]/20"
+                                            />
                                             <button 
                                                 onClick={() => updateQuantity(item.id, item.quantity + 1)}
                                                 className="w-10 h-10 flex items-center justify-center rounded-xl bg-white shadow-sm text-gray-500 hover:bg-[#DE3163] hover:text-white transition"
@@ -169,6 +200,39 @@ export default function Cart({ cart }: CartProps) {
                             <Link href={route('menu.index')} className="inline-block bg-[#DE3163] text-white px-10 py-4 rounded-full font-black mt-6">
                                 LIHAT KATALOG MENU
                             </Link>
+                        </div>
+                    )}
+
+                    {/* CONFIRMATION MODAL */}
+                    {confirmDelete && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+                            <div className="bg-white rounded-[2.5rem] p-8 max-w-md w-full mx-4 shadow-2xl border border-gray-100 animate-in fade-in zoom-in-95 duration-200">
+                                <div className="flex items-center gap-3 mb-4">
+                                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
+                                        <AlertCircle size={24} className="text-red-600" />
+                                    </div>
+                                    <h3 className="text-xl font-black text-gray-900">Hapus Item?</h3>
+                                </div>
+                                
+                                <p className="text-gray-600 text-sm mb-8">
+                                    Apakah kamu yakin ingin menghapus <span className="font-bold text-gray-900">{confirmDelete.name}</span> dari keranjang?
+                                </p>
+
+                                <div className="flex gap-3">
+                                    <button
+                                        onClick={() => setConfirmDelete(null)}
+                                        className="flex-1 px-4 py-3 border-2 border-gray-200 text-gray-700 font-bold rounded-xl hover:bg-gray-50 hover:border-gray-300 transition-all"
+                                    >
+                                        Batal
+                                    </button>
+                                    <button
+                                        onClick={confirmRemove}
+                                        className="flex-1 px-4 py-3 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-200"
+                                    >
+                                        Ya, Hapus
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     )}
                 </main>

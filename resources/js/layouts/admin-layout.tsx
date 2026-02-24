@@ -1,5 +1,6 @@
-import { useState, ReactNode } from 'react';
+import { useState, ReactNode, useEffect } from 'react';
 import { Link, usePage } from '@inertiajs/react';
+import { toast, Toaster } from 'sonner';
 import { 
   LayoutDashboard, 
   Package, 
@@ -18,11 +19,24 @@ interface AdminLayoutProps {
 export default function AdminLayout({ children }: AdminLayoutProps) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { auth } = usePage<SharedData>().props;
+  const { flash } = usePage<any>().props;
+  useEffect( () =>{
+    if (flash?.success) {
+      toast.success('Berhasil!', {
+        description: flash.success,
+      });
+    }
+    if (flash?.error) {
+      toast.error('Gagal!',{
+        description: flash.error,
+      });
+    }
+  }, [flash]);
 
   const menuItems = [
     { name: 'Dashboard', href: route('admin.dashboard'), icon: LayoutDashboard },
     { name: 'Produk', href: route('products.index'), icon: Package },
-    { name: 'Lihat Toko', href: route('home'), icon: Store },
+    { name: 'Lihat pesanan', href: route('admin.orders.index'), icon: Store },
   ];
 
   return (
@@ -100,6 +114,7 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
           {children}
         </main>
       </div>
+      <Toaster position="top-center" richColors expand={false} closeButton duration={4000} />
     </div>
   );
 }

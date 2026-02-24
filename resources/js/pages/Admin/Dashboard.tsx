@@ -8,7 +8,8 @@ import {
     ArrowRight, 
     ShoppingBag, 
     Clock, 
-    CheckCircle 
+    CheckCircle, 
+    XCircle 
 } from 'lucide-react';
 
 interface Product {
@@ -39,6 +40,19 @@ interface DashboardProps {
 export default function Dashboard({ stats }: DashboardProps) {
     const formatRupiah = (val: number) => 
         new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val);
+
+    const getOrderStatusIcon = (status: string) => {
+        switch(status) {
+            case 'success':
+                return { icon: <CheckCircle size={18} />, color: 'bg-green-100 text-green-600' };
+            case 'cancelled':
+                return { icon: <XCircle size={18} />, color: 'bg-red-100 text-red-600' };
+            case 'failed':
+                return { icon: <XCircle size={18} />, color: 'bg-red-100 text-red-600' };
+            default:
+                return { icon: <Clock size={18} />, color: 'bg-amber-100 text-amber-600' };
+        }
+    };
 
     return (
         <AdminLayout>
@@ -99,7 +113,7 @@ export default function Dashboard({ stats }: DashboardProps) {
                     <div className="bg-white rounded-[2.5rem] shadow-sm border border-gray-100 overflow-hidden">
                         <div className="p-8 border-b border-gray-50 flex justify-between items-center">
                             <h3 className="font-bold text-lg text-gray-800">Pesanan Terbaru</h3>
-                            <Link href="/admin/orders" className="text-gray-400 hover:text-[#DE3163] transition-colors">
+                            <Link href={route('admin.orders.index')} className="text-gray-400 hover:text-[#DE3163] transition-colors">
                                 <ArrowRight size={20} />
                             </Link>
                         </div>
@@ -109,8 +123,8 @@ export default function Dashboard({ stats }: DashboardProps) {
                                     {stats.latest_orders.map((order) => (
                                         <div key={order.id} className="flex items-center justify-between p-4 rounded-3xl hover:bg-gray-50 transition-colors">
                                             <div className="flex items-center gap-4">
-                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${order.status === 'success' ? 'bg-green-100 text-green-600' : 'bg-amber-100 text-amber-600'}`}>
-                                                    {order.status === 'success' ? <CheckCircle size={18} /> : <Clock size={18} />}
+                                                <div className={`w-10 h-10 rounded-full flex items-center justify-center ${getOrderStatusIcon(order.status).color}`}>
+                                                    {getOrderStatusIcon(order.status).icon}
                                                 </div>
                                                 <div>
                                                     <p className="font-bold text-gray-800 text-sm">#{order.number}</p>

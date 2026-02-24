@@ -6,6 +6,7 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\CallbackController;
 use App\Models\Product;
+use App\Models\Order;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -17,13 +18,35 @@ use Inertia\Inertia;
 
 // --- GUEST / PUBLIC ROUTES ---
 Route::get('/', function () {
+    // Count happy customers (total successful orders)
+    $happyCustomers = Order::where('status', 'success')->count();
+    
+    // Count total products and format with suffix
+    $totalProducts = Product::count();
+    $formatProductCount = function($count) {
+        $rounded = (int) floor($count / 10) * 10;
+        return $rounded > 0 ? $rounded . '+' : '10+';
+    };
+
     return Inertia::render('welcome', [
-        'products' => Product::latest()->take(4)->get() 
+        'products' => Product::withCount('orderItems')
+            ->orderBy('order_items_count', 'desc')
+            ->take(4)
+            ->get(),
+        'happyCustomers' => $happyCustomers,
+        'totalProducts' => $totalProducts,
+        'formattedProductCount' => $formatProductCount($totalProducts)
     ]);
 })->name('home');
 
 Route::get('/menu', [MenuController::class, 'index'])->name('menu.index');
 Route::get('/products/{id}', [ProductController::class, 'show'])->name('products.show');
+Route::get('/api/best-sellers', function () {
+    return Product::withCount('orderItems')
+        ->orderBy('order_items_count', 'desc')
+        ->take(4)
+        ->get();
+})->name('api.best-sellers');
 
 // --- AUTH ROUTES (USER & ADMIN HARUS LOGIN) ---
 Route::middleware(['auth', 'verified'])->group(function () {
@@ -49,6 +72,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/checkout/success/{order_number}', [OrderController::class, 'success'])->name('checkout.success');
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/repay/{order_number}', [OrderController::class, 'repay'])->name('orders.repay');
+    Route::post('/orders/cancel/{order_number}', [OrderController::class, 'cancel'])->name('orders.cancel');
     Route::get('/orders/invoice/{order_number}', [OrderController::class, 'downloadInvoice'])->name('orders.invoice');
 
     // Midtrans Callback
@@ -60,9 +84,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     
     // 1. Route Dashboard Admin (Memanggil method dashboard)
     Route::get('/dashboard', [ProductController::class, 'dashboard'])->name('admin.dashboard');
-    
-    // 2. Route CRUD Produk (Otomatis memanggil method index, create, store, edit, update, destroy)
-    // URL: /admin/products
+    Route::get('/orders', [OrderController::class, 'indexAdmin'])->name('admin.orders.index');
+    Route::get('/orders/{order_number}', [OrderController::class, 'showAdmin'])->name('admin.orders.detail');
+    Route::get('/orders/invoice/{order_number}', [OrderController::class, 'showInvoiceAdmin'])->name('admin.orders.invoice');
     Route::resource('products', ProductController::class)->except(['show']);
 });
 

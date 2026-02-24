@@ -1,6 +1,7 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import Navbar from '@/components/Navbar';
-import { CreditCard, Clock, CheckCircle, ChevronRight, Calendar, Package, Download } from 'lucide-react'; // Tambah icon Download
+import Swal from 'sweetalert2';
+import { CreditCard, Clock, CheckCircle, ChevronRight, Calendar, Package, Download, Trash2 } from 'lucide-react';
 
 export default function OrderIndex({ orders }: { orders: any[] }) {
     const formatRupiah = (val: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(val);
@@ -10,6 +11,40 @@ export default function OrderIndex({ orders }: { orders: any[] }) {
             day: 'numeric',
             month: 'long',
             year: 'numeric'
+        });
+    };
+
+    const handleCancelOrder = (orderNumber: string) => {
+        Swal.fire({
+            title: 'Batalkan Pesanan?',
+            text: 'Pesanan akan dibatalkan. Anda bisa melakukan checkout ulang nanti.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#dc2626',
+            cancelButtonColor: '#6b7280',
+            confirmButtonText: 'Ya, Batalkan',
+            cancelButtonText: 'Tidak, Lanjutkan'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.post(route('orders.cancel', orderNumber), {}, {
+                    onSuccess: () => {
+                        Swal.fire({
+                            title: 'Dibatalkan!',
+                            text: 'Pesanan berhasil dibatalkan.',
+                            icon: 'success',
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+                    },
+                    onError: () => {
+                        Swal.fire({
+                            title: 'Gagal!',
+                            text: 'Terjadi kesalahan saat membatalkan pesanan.',
+                            icon: 'error'
+                        });
+                    }
+                });
+            }
         });
     };
 
@@ -81,12 +116,20 @@ export default function OrderIndex({ orders }: { orders: any[] }) {
 
                                         {/* Muncul jika status Pending */}
                                         {order.status === 'pending' && (
-                                            <Link 
-                                                href={route('orders.repay', order.number)}
-                                                className="inline-flex items-center gap-2 bg-[#DE3163] text-white px-6 py-3 rounded-2xl font-bold hover:bg-[#c22b56] hover:-translate-y-1 transition-all shadow-lg shadow-pink-100"
-                                            >
-                                                Bayar Sekarang <ChevronRight size={18} />
-                                            </Link>
+                                            <div className="flex gap-2">
+                                                <Link 
+                                                    href={route('orders.repay', order.number)}
+                                                    className="inline-flex items-center gap-2 bg-[#DE3163] text-white px-6 py-3 rounded-2xl font-bold hover:bg-[#c22b56] hover:-translate-y-1 transition-all shadow-lg shadow-pink-100"
+                                                >
+                                                    Bayar Sekarang <ChevronRight size={18} />
+                                                </Link>
+                                                <button 
+                                                    onClick={() => handleCancelOrder(order.number)}
+                                                    className="inline-flex items-center gap-2 bg-red-50 text-red-600 px-5 py-3 rounded-2xl font-bold border-2 border-red-200 hover:bg-red-100 hover:border-red-300 transition-all"
+                                                >
+                                                    <Trash2 size={18} /> Batalkan
+                                                </button>
+                                            </div>
                                         )}
                                     </div>
                                 </div>

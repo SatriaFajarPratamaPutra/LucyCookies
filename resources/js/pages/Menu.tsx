@@ -148,7 +148,7 @@ export default function Menu({ products }: MenuProps) {
                 }
             `}</style>
 
-            <div className="min-h-screen bg-[#FDF7F7] font-sans text-gray-900">
+            <div className="min-h-screen bg-gradient-to-br from-[#EE6983] to-[#FCF5EE] font-sans text-gray-900">
                 <Navbar />
 
                 {/* --- HEADER --- */}
@@ -252,8 +252,9 @@ export default function Menu({ products }: MenuProps) {
                     )}
                 </main>
 
-                <Footer />
+               
             </div>
+             <Footer/>
         </>
     );
 }

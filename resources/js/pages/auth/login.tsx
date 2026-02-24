@@ -40,8 +40,8 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     return (
         // AuthLayout biasanya membungkus konten di tengah layar
         <AuthLayout 
-            title="Selamat Datang Kembali" 
-            description="Masukkan detail akun Anda untuk mengakses dashboard LucyCookies."
+            title="Selamat Datang" 
+            description="Masukkan detail akun Anda."
         >
             <Head title="Login" />
 

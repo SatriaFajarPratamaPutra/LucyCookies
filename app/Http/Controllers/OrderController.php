@@ -79,6 +79,11 @@ class OrderController extends Controller
             ->where('users_id', $user->id)
             ->get();
 
+        // 1. CEK APAKAH CART KOSONG
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Keranjang Anda kosong!');
+        }
+
         foreach ($cartItems as $item) {
         if ($item->product->stock < $item->quantity) {
             return back()->withErrors([
@@ -142,7 +147,7 @@ class OrderController extends Controller
                     'snapToken' => $snapToken,
                     'order' => [
                         'number' => $order->number,
-                        'total_price' => (int) $order->total_price,
+                        'total_price' => (int) $totalPrice,
                     ],
                     'cart' => $cartItems->map(fn($item) => [
                         'id' => $item->id,
@@ -245,4 +250,51 @@ class OrderController extends Controller
     
     return $pdf->download('Invoice-' . $order->number . '.pdf');
 }
+
+    public function cancel(Request $request, $order_number)
+    {
+        $order = Order::with('items.product')
+            ->where('number', $order_number)
+            ->where('users_id', Auth::id())
+            ->where('status', 'pending')
+            ->firstOrFail();
+
+        DB::transaction(function () use ($order) {
+            // Update status menjadi cancelled
+            // Catatan: Stok tidak perlu dikembalikan karena stok belum berkurang pada saat order dibuat (masih pending)
+            $order->update(['status' => 'cancelled']);
+        });
+
+        return redirect()->route('orders.index')->with('success', 'Pesanan berhasil dibatalkan.');
+    }
+
+    public function indexAdmin()
+{
+    $orders = Order::with(['items.product', 'user'])
+        ->latest()
+        ->get();
+
+    return Inertia::render('Admin/orders/index', [
+        'orders' => $orders
+    ]);
+}    
+    public function showAdmin($order_number){
+        $order = order::with(['items.product', 'user'])
+            ->where('number', $order_number)
+            ->firstOrFail();
+
+        return Inertia::render('Admin/orders/detail', [
+            'order' => $order
+        ]);
+    }
+
+    public function showInvoiceAdmin($order_number){
+        $order = Order::with(['items.product', 'user'])
+            ->where('number', $order_number)
+            ->firstOrFail();
+
+        return Inertia::render('Admin/orders/invoice', [
+            'order' => $order
+        ]);
+    }
 }
